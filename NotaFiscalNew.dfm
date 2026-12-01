@@ -1188,7 +1188,7 @@ object FrmEmissaoNFNew: TFrmEmissaoNFNew
     CasasDecimais.Aliquota = 2
     CasasDecimais.MaskAliquota = ',0.00'
     ACBrNFe = ACBrNFe1
-    ExibeCampoFatura = False
+    LeiauteDANFE = ldReformaTributaria
     Left = 351
     Top = 32
   end

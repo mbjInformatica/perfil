@@ -7,11 +7,11 @@ uses Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
      ACBrDFe, ACBrNFe, ACBrDFeReport, ACBrDFeDANFeReport, ACBrNFeDANFEClass,
      ACBrNFeDANFeRLClass, ACBrBase, ACBrMail, TISImagePanel, TISGroupBox,
      TISRadioGroup, ExtCtrls, OleCtrls, SHDocVw, pcnConversao, ACBrUtil,
-     pcnNFeRTXT, pcnAuxiliar, IniFiles, ShellAPI, Math, TILabel, TISLABELS,
+     {pcnNFeRTXT,} pcnAuxiliar, IniFiles, ShellAPI, Math, TILabel, TISLABELS,
      ACBrNFeDANFeESCPOS, XMLIntf, XMLDoc, zlib, strutils, TypInfo,
      DateUtils, {ufrmStatus} synacode, pcnConversaoNFe,
      ACBrDFeConfiguracoes, ACBrDFeSSL, RLConsts, Variants, blcksock,
-     ACBrDFe.Conversao, ACBrNFe.Classes;
+     ACBrDFe.Conversao, ACBrNFe.Classes, ACBrDFeComum.Proc, ACBrNFe.Conversao;
 
 
 type
@@ -151,7 +151,6 @@ var formNFeDevolucao : TformNFeDevolucao;
     strDataPe1, strDataPe2, strDataPe3 : TDateTime;
     strCont000, strCont070, NrNf,
     stsBoleto, intContador : Integer;
-    NFeRTXT : TNFeRTXT;
     ArqINI : String;
     INI : TIniFile;
     

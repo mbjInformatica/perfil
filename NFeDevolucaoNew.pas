@@ -5,13 +5,14 @@ interface
 uses Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
      StdCtrls, Buttons, Mask, Grids, DBGrids, DBCtrls, TISButton, TIGradient,
      ExtCtrls, ACBrNFe, OleCtrls, SHDocVw, pcnConversao, ACBrUtil,
-     pcnNFeRTXT, pcnAuxiliar, IniFiles, ShellAPI, Math, TILabel, TISLABELS,
+     {pcnNFeRTXT,} pcnAuxiliar, IniFiles, ShellAPI, Math, TILabel, TISLABELS,
      ACBrNFeDANFeRLClass, ACBrMail, ACBrBase, ACBrDFe,
      ACBrNFeDANFEClass, TISImagePanel, TISGroupBox, TISRadioGroup,
      ACBrNFeDANFeESCPOS, XMLIntf, XMLDoc, zlib, strutils, TypInfo,
      DateUtils, synacode, pcnConversaoNFe,
      ACBrDFeConfiguracoes, ACBrDFeSSL, RLConsts, Variants, blcksock,
-     ACBrDFeReport, ACBrDFeDANFeReport, ACBrDFe.Conversao, ACBrNFe.Classes;
+     ACBrDFeReport, ACBrDFeDANFeReport, ACBrDFe.Conversao, ACBrNFe.Classes,
+     ACBrDFeComum.Proc, ACBrNFe.Conversao;
 
 
 type
@@ -151,7 +152,6 @@ var formNFeDevolucaoNew : TformNFeDevolucaoNew;
     strDataPe1, strDataPe2, strDataPe3 : TDateTime;
     strCont000, strCont070, NrNf,
     stsBoleto, intContador : Integer;
-    NFeRTXT : TNFeRTXT;
     ArqINI : String;
     INI : TIniFile;
 

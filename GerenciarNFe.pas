@@ -7,7 +7,7 @@ uses Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls,
      DBGrids, ComCtrls, ACBrNFeDANFEClass, ACBrBase, ACBrDFe, ACBrNFe,
      ExtCtrls, TISImagePanel, TISDBCtrls, TILabel, TISLABELS, MidasLib,
      ACBrDFeReport, ACBrDFeDANFeReport, ACBrNFeDANFeRLClass, ACBrMail,
-     TIGradientCaption, jpeg, TISURLLabel, pcnNFeRTXT, pcnAuxiliar, RLConsts,
+     TIGradientCaption, jpeg, TISURLLabel, {pcnNFeRTXT,} pcnAuxiliar, RLConsts,
      IniFiles,  ACBrDFeSSL, blcksock, pcnConversao, ACBrDFe.Conversao,
      ACBrNFe.Classes, pcnConversaoNFe, db;
 
@@ -76,8 +76,6 @@ type
     procedure btnReenviarClick(Sender: TObject);
     procedure btnDuplicDenClick(Sender: TObject);
     procedure btnSituacaoClick(Sender: TObject);
-    procedure TISButton1Click(Sender: TObject);
-    procedure TISButton2Click(Sender: TObject);
     procedure btnXMLClick(Sender: TObject);
     procedure grdNotasDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure grdNotasDblClick(Sender: TObject);
@@ -90,14 +88,14 @@ type
   end;
 
 var formGerenciarNFe : TformGerenciarNFe;
-    NFeRTXT : TNFeRTXT;
     ArqINI : String;
     INI : TIniFile;
 
 implementation
 
 uses ModuloDados, CancelarNFe, Inutilizar, RotinasGerais,
-     DadosProdutosNFe, ConfigEmail, ACBrNFeConfiguracoes, pcnProcNFe;
+     DadosProdutosNFe, ConfigEmail, ACBrNFeConfiguracoes, {pcnProcNFe;}
+     ACBrDFeComum.Proc, ACBrNFe.Conversao;
 
 
 {$R *.dfm}
@@ -581,194 +579,6 @@ memoRespostas.Lines.Add('dhRecbto: ' +DateTimeToStr(ACBrNFe1.WebServices.StatusS
 memoRespostas.Lines.Add('tMed: '     +IntToStr(ACBrNFe1.WebServices.StatusServico.TMed));
 memoRespostas.Lines.Add('dhRetorno: '+DateTimeToStr(ACBrNFe1.WebServices.StatusServico.dhRetorno));
 memoRespostas.Lines.Add('xObs: '     +ACBrNFe1.WebServices.StatusServico.xObs);
-end;
-
-procedure TformGerenciarNFe.TISButton1Click(Sender: TObject);
-var strPedidoNFe, strCliente, strCaminho, strLinha2 : String;
-    AcbrNFe, strSmtpHost, strSmtpPort, strSmtpUser,
-    strSmtpPass, Para, NomeArq, strAssunto, emailDest,
-    chCodUF, chData, chAnoMes, chCNPJ, chModelo, chSerie,
-    chNrNFe, chFormaEmissao, chCodNumerico, ChaveAcesso : String;
-    ArquivoNFe, txtMonitor : TextFile ;
-    CC, strMensagem : Tstrings;
-    strConexSegura : Boolean;
-    CodigoNumerico : Integer;
-begin
-emailDest  := '';
-strCliente := dmBaseDados.tblANotaFiscalCodigoCliente.AsString;
-dmBaseDados.tblClientes.First;
-if (dmBaseDados.tblClientes.Locate('CodigoCliente',strCliente,[loCaseInsensitive]) = TRUE) then
- begin
-  emailDest := dmBaseDados.tblClientesEmail.AsString;
- end;
-//Gerando Chave de Acesso:      
-chCodUF  := '35';
-chData   := FormatDateTime('DD/MM/YY', Date);
-chAnoMes := Copy(chData,7,2) + Copy(chData,4,2);
-chCNPJ   := '61429791000164';
-chModelo := '55';
-chSerie  := '001';
-chNrNFe  := LRPad(dmBaseDados.tblANotaFiscalNrNF.AsString,9,'0','L');
-chFormaEmissao := '1';
-Randomize;                   
-CodigoNumerico := Random(99999999);
-chCodNumerico  := IntToStr(CodigoNumerico);
-ChaveAcesso    := chCodUF + chAnoMes + chCNPJ + chModelo + chSerie + chNrNFe + chFormaEmissao + chCodNumerico;
-//Alterando a chave no txt
-strPedidoNFe := dmBaseDados.tblANotaFiscalPedido.AsString;
-strCaminho   := 'F:\NFe\' + strPedidoNFe + '.txt';
-strLinha2    := 'A|3.10|NFe'  +ChaveAcesso;
-AlteraLinhaTxt(strCaminho,1,strLinha2);
-//
-// Carregando o arquivo TXT
-ACBrNFe1.Configuracoes.WebServices.UF := edtUFDisp.Text;
-ACBrNFe1.NotasFiscais.Clear;
-ACBrNFe1.NotasFiscais.Add;
-NFeRTXT := TNFeRTXT.Create(ACBrNFe1.NotasFiscais.Items[0].NFe);
-NFeRTXT.CarregarArquivo(strCaminho);
-if (NFeRTXT.LerTxt) then
- NFeRTXT.Free
-else
- begin
-  NFeRTXT.Free;
-  ShowMessage('Arquivo NFe Inválido');
-  Exit;
- end;
-// Salvando e gerando o XML
-//ACBrNFe1.WebServices.StatusServico.Executar;
-//ShowMessage(ACBrNFe1.WebServices.StatusServico.Msg);
-ACBrNFe1.NotasFiscais.GerarNFe;
-ACBrNFe1.NotasFiscais.Assinar;
-ACBrNFe1.NotasFiscais.Validar;
-ACBrNFe1.NotasFiscais.Items[0].GravarXML;
-ACBrNFe1.WebServices.Envia(1);
-ACBrNFe1.NotasFiscais.Items[0].Imprimir;
-ACBrNFe1.NotasFiscais.ImprimirPDF;
-
-dmBaseDados.tblANotaFiscal.Edit;
-dmBaseDados.tblANotaFiscalChaveAcesso.AsString := Copy(ACBrNFe1.NotasFiscais.Items[0].NFe.infNFe.ID,4,44);
-dmBaseDados.tblANotaFiscalProtocolo.AsString   := ACBrNFe1.WebServices.Retorno.Protocolo; //ACBrNFe1.DANFE.ProtocoloNFe;
-dmBaseDados.tblANotaFiscalCaminho2.AsString    := ACBrNFe1.NotasFiscais.Items[0].NomeArq;
-NomeArq := ACBrNFe1.NotasFiscais.Items[0].NomeArq;
-if pos(UpperCase('-nfe.xml'),UpperCase(NomeArq)) > 0 then
- NomeArq := StringReplace(NomeArq,'-nfe.xml','-procNfe.xml',[rfIgnoreCase]);
-ACBrNFe1.NotasFiscais.Items[0].GravarXML(NomeArq);
-dmBaseDados.tblANotaFiscalCaminhoXML.AsString := NomeArq;
-dmBaseDados.tblANotaFiscal.Post;
-
-ACBrNFe1.Configuracoes.WebServices.UF := 'SP';  
-end;
-
-procedure TformGerenciarNFe.TISButton2Click(Sender: TObject);
-var strPedidoNFe, strCliente, strCaminho, strLinha2, strLinhaCont : String;
-    AcbrNFe, strSmtpHost, strSmtpPort, strSmtpUser,
-    strSmtpPass, Para, NomeArq, strAssunto, emailDest,
-    chCodUF, chData, chAnoMes, chCNPJ, chModelo, chSerie,
-    chNrNFe, chFormaEmissao, chCodNumerico, ChaveAcesso, DataContig : String;
-    ArquivoNFe, txtMonitor : TextFile ;
-    CC, strMensagem : Tstrings;
-    strConexSegura : Boolean;
-    CodigoNumerico : Integer;
-begin
-emailDest  := '';
-strCliente := dmBaseDados.tblANotaFiscalCodigoCliente.AsString;
-dmBaseDados.tblClientes.First;
-if (dmBaseDados.tblClientes.Locate('CodigoCliente',strCliente,[loCaseInsensitive]) = TRUE) then
- begin
-  emailDest := dmBaseDados.tblClientesEmail.AsString;
- end;
-//Gerando Chave de Acesso:
-chCodUF  := '35';
-chData   := FormatDateTime('DD/MM/YY', Date);
-chAnoMes := Copy(chData,7,2) + Copy(chData,4,2);
-chCNPJ   := '04418512000123';
-chModelo := '55';
-chSerie  := '001';
-chNrNFe  := LRPad(dmBaseDados.tblANotaFiscalNrNF.AsString,9,'0','L');
-chFormaEmissao := '1';
-Randomize;
-CodigoNumerico := Random(99999999);
-chCodNumerico  := IntToStr(CodigoNumerico);
-ChaveAcesso    := chCodUF + chAnoMes + chCNPJ + chModelo + chSerie + chNrNFe + chFormaEmissao + chCodNumerico;
-//Alterando a chave no txt
-strPedidoNFe := dmBaseDados.tblANotaFiscalPedido.AsString;
-strCaminho   := 'F:\NFe\' + strPedidoNFe + '.txt';
-strLinha2    := 'A|3.10|NFe'  +ChaveAcesso;
-AlteraLinhaTxt(strCaminho,1,strLinha2);
-// Alterando linha para contingência:
-SHORTDATEFORMAT := 'yyyy-mm-dd';
-DataContig      := DateToStr(Date) + 'T' + TimeToStr(Time) + '-02:00' + '|ERRO 403 SEFAZ SP|';
-strLinhaCont    := dmBaseDados.tblANotaFiscalLinhaConting.AsString + DataContig;
-SHORTDATEFORMAT := 'dd/mm/yyyy';
-AlteraLinhaTxt(strCaminho,2,strLinhaCont);
-//
-// Carregando o arquivo TXT
-ACBrNFe1.NotasFiscais.Clear;
-ACBrNFe1.NotasFiscais.Add;
-NFeRTXT := TNFeRTXT.Create(ACBrNFe1.NotasFiscais.Items[0].NFe);
-NFeRTXT.CarregarArquivo(strCaminho);
-if (NFeRTXT.LerTxt) then
- NFeRTXT.Free
-else
- begin
-  NFeRTXT.Free;
-  ShowMessage('Arquivo NFe Inválido');
-  Exit;
- end;
-// Salvando e gerando o XML
-//ACBrNFe1.WebServices.StatusServico.Executar;
-//ShowMessage(ACBrNFe1.WebServices.StatusServico.Msg);
-ACBrNFe1.NotasFiscais.GerarNFe;
-ACBrNFe1.NotasFiscais.Assinar;
-ACBrNFe1.NotasFiscais.Validar;
-ACBrNFe1.NotasFiscais.Items[0].GravarXML;
-ACBrNFe1.WebServices.Envia(1);
-ACBrNFe1.NotasFiscais.Items[0].Imprimir;
-ACBrNFe1.NotasFiscais.ImprimirPDF;
-
-dmBaseDados.tblANotaFiscal.Edit;
-dmBaseDados.tblANotaFiscalChaveAcesso.AsString := Copy(ACBrNFe1.NotasFiscais.Items[0].NFe.infNFe.ID,4,44);
-dmBaseDados.tblANotaFiscalProtocolo.AsString   := ACBrNFe1.WebServices.Retorno.Protocolo; //ACBrNFe1.DANFE.ProtocoloNFe;
-dmBaseDados.tblANotaFiscalCaminho2.AsString    := ACBrNFe1.NotasFiscais.Items[0].NomeArq;
-NomeArq := ACBrNFe1.NotasFiscais.Items[0].NomeArq;
-if pos(UpperCase('-nfe.xml'),UpperCase(NomeArq)) > 0 then
- NomeArq := StringReplace(NomeArq,'-nfe.xml','-procNfe.xml',[rfIgnoreCase]);
-ACBrNFe1.NotasFiscais.Items[0].GravarXML(NomeArq);
-dmBaseDados.tblANotaFiscalCaminhoXML.AsString := NomeArq;
-dmBaseDados.tblANotaFiscal.Post;
-// Enviando email do XML e PDF da NF-e
-if (emailDest <> '') then
-  Begin
-  { Para := emailDest;
-   CC   := TstringList.Create;
-   CC.Add(dmBaseDados.tblEmailUsuario.AsString); //especifique um email válido
-   //CC.Add('anfm@zipmail.com.br');    //especifique um email válido
-   strSmtpHost     := dmBaseDados.tblEmailServidorSMTP.AsString;
-   strSmtpPort     := dmBaseDados.tblEmailPorta.AsString;
-   strSmtpUser     := dmBaseDados.tblEmailUsuario.AsString;
-   strSmtpPass     := dmBaseDados.tblEmailSenha.AsString;
-   strConexSegura  := dmBaseDados.tblEmailConexaoSegura.Value;
-   mmEmailMsg.Text := dmBaseDados.tblEmailMensagem.AsString;
-   strMensagem     := mmEmailMsg.Lines;
-   strAssunto      := 'Nota Fiscal JVN NF-e n. ' + dmBaseDados.tblANotaFiscalNrNF.AsString;
-   ACBrNFe1.NotasFiscais.Items[0].EnviarEmail(strSmtpHost
-                                            , strSmtpPort
-                                            , strSmtpUser
-                                            , strSmtpPass
-                                            , strSmtpUser
-                                            , Para
-                                            , strAssunto
-                                            , strMensagem
-                                            , strConexSegura // SSL - Conexão Segura
-                                            , True           // Enviar PDF junto
-                                            , CC             // Lista com emails que serão enviado cópias - TStrigns
-                                            , nil            // Lista de anexos - TStrings
-                                            , False          // Pede confirmação de leitura do email
-                                            , False          // Aguarda Envio do Email(não usa thread)
-                                            , 'JVN'      // Nome do Rementente
-                                            , strConexSegura); // Auto TLS
-   CC.Free;  }
-  End;
 end;
 
 procedure TformGerenciarNFe.btnXMLClick(Sender: TObject);

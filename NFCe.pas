@@ -78,7 +78,8 @@ var FormNfceAcbr: TFormNfceAcbr;
 implementation
 
 uses ModuloDados, ConfigAcbr, CheckCGC, SelSATCanc, pcnCFe, Venda,
-     FormaPagamento, RotinasGerais, pcnCFeCanc, MenuPrincipal, pcnProcNFe;
+     FormaPagamento, RotinasGerais, pcnCFeCanc, MenuPrincipal, {pcnProcNFe;}
+     ACBrDFeComum.Proc, ACBrNFe.Conversao;
 
 
 {$R *.dfm}

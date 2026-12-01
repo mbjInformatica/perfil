@@ -15,7 +15,7 @@ uses Windows, Messages, SysUtils, Classes, Graphics, Controls,
      ACBrNFe, pcnConversao, ACBrUtil, ACBrNFeDANFEClass, ACBrNFeDANFeESCPOS,
      ACBrBase, ACBrDFe, XMLIntf, XMLDoc, zlib, ACBrMail, ACBrNFeDANFeRLClass,
      strutils, TypInfo, DateUtils, {ufrmStatus} synacode, 
-     pcnConversaoNFe, ACBrDFeConfiguracoes, pcnAuxiliar, ACBrDFeSSL, pcnNFeRTXT,
+     pcnConversaoNFe, ACBrDFeConfiguracoes, pcnAuxiliar, ACBrDFeSSL, {pcnNFeRTXT,}
      RLConsts, Variants, TISImagePanel, TISGroupBox, TISRadioGroup, blcksock,
      ACBrDFeReport, ACBrDFeDANFeReport, ACBrDFe.Conversao, ACBrNFe.Classes;
 
@@ -133,15 +133,15 @@ var FrmEmissaoNF : TFrmEmissaoNF;
     strCont, fltR12, fltR18,  strSomaIPI,
     Item000, Item030, PercIcms, strSTIVA, strVolume,
     strFrete, strDespAC, strDescon, fltVParcela, PercDesc : Double;
-    NFeRTXT : TNFeRTXT;
     ArqINI : String;
     INI : TIniFile;
-
+    TipoSimples : String;  // REFORMA SIMPLES
 
 implementation
 
 uses ModuloDados, RelNotaFiscal, RotinasGerais,
-     AlteraValor, MenuPrincipal, SeekCliNFe, PgtoNFe, pcnProcNFe;
+     AlteraValor, MenuPrincipal, SeekCliNFe, PgtoNFe, {pcnProcNFe;}
+     ACBrDFeComum.Proc, ACBrNFe.Conversao;
 
 
 {$R *.DFM}
@@ -160,6 +160,12 @@ ACBrNFe1.Configuracoes.WebServices.SSLType := LT_TLSv1_2;
 ACBrNFe1.Configuracoes.Geral.VersaoQrCode  := veqr200;
 ACBrNFe1.Configuracoes.Certificados.NumeroSerie := INI.ReadString('Certificado','CHAVE_PERFIL','');
 ACBrNFe1.Configuracoes.Certificados.Senha       := INI.ReadString('Certificado','SENHA_PERFIL','');
+//--
+TipoSimples := INI.ReadString('Emit','TipoSimples','');   // REFORMA SIMPLES
+if (Date > StrToDate('28/02/2027')) then
+ begin
+  ACBrNFeDANFeRL1.LeiauteDANFE := ldReformaTributaria;
+ end;
 //--
 formaPgto   := '01';
 ChaveAcesso := '';
@@ -1892,8 +1898,7 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
        Emit.IE                := '492200974112';
        Emit.xNome             := 'AUTO PECAS E ACESSORIOS PERFIL LTDA - ME';
        Emit.xFant             := '';
-
-       Emit.EnderEmit.fone    := '';                       
+       Emit.EnderEmit.fone    := '';
        Emit.EnderEmit.CEP     := 06060003;
        Emit.EnderEmit.xLgr    := 'AVENIDA ANALICE SAKATAUSKAS';
        Emit.EnderEmit.nro     := '580';
@@ -1904,13 +1909,14 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
        Emit.EnderEmit.UF      := 'SP';
        Emit.enderEmit.cPais   := 1058;
        Emit.enderEmit.xPais   := 'BRASIL';
-
        Emit.IEST              := '';
        Emit.IM                := '';                 // Preencher no caso de existir serviços na nota
        Emit.CNAE              := '';                 // Verifique na cidade do emissor da NFe se é permitido a inclusão de serviços na NFe
        Emit.CRT               := crtSimplesNacional; // (1-crtSimplesNacional, 2-crtSimplesExcessoReceita, 3-crtRegimeNormal)
-
-
+       if (TipoSimples = 'H') then  // REFORMA SIMPLES
+        begin
+         Emit.tpRegimeIBSCBS    := trSNRegimeRegular;      // REFORMA Informar se for SIMPLES HíBRIDO
+        end;
       if (dmBaseDados.tblClientesTipoCliente.AsString = 'CPF') then
        begin
         indIEDest := '9';
@@ -2145,7 +2151,6 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
               Begin
                Prod.nItem    := Contador;
                Prod.cProd    := CodigoProd;
-
                Prod.xProd    := DescriProd;
                Prod.NCM      := NCMProd;
                Prod.uCom     := UnidadeProd;
@@ -2161,7 +2166,6 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                Prod.vSeg     := 0.00;
                Prod.vDesc    := StrToFloat(vPDesc);
                Prod.vFrete   := StrToFloat(vPFrete);
-
                if (Copy(dmBaseDados.tblProdutosCodigoBarra.AsString,1,3) = '789')
                or (Copy(dmBaseDados.tblProdutosCodigoBarra.AsString,1,3) = '790') then
                 begin
@@ -2173,25 +2177,21 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                  Prod.cEAN     := 'SEM GTIN';
                  Prod.cEANTrib := 'SEM GTIN';
                 end;
-
                Prod.vOutro   := StrToFloat(vPOutro);
-
                Prod.xPed     := xPed;
                Prod.nItemPed := nItemPed;
-
                Prod.nFCI     := nFCI;
-
-               // NovaTag 4.00 ****
+               //-- REFORMA SIMPLES  - Tag nova cAtivSN
+               if (Date > StrToDate('28/02/2027')) then    // REFORMA SIMPLES
+                 begin
+                  Prod.cAtivSN  := caVendaMercadorias;
+                  if AnsiMatchStr(CFOPProd, ['5151', '5152', '5408', '5409', '5901', '5902', '5904', '5908', '5910', '5911', '5912',
+                                             '5914', '5915', '5917', '5922', '5949', '6151', '6152', '6910', '6912', '6915', '6949']) then
+                   begin
+                    Prod.cAtivSN  := caOperacoesNaoTributaveis;
+                   end;
+                 end;
                //--
-               //Prod.indEscala := 'S'; // Indicador de Produção em escala relevante, conforme Cláusula 23 do Convenio ICMS 52/2017: S - Produzido em Escala Relevante; N – Produzido em Escala NÃO Relevante. Nota: preenchimento obrigatório para produtos com NCM relacionado no Anexo XXVII do Convenio 52/2017
-               //Prod.CNPJFab   := '';  // CNPJ do Fabricante da Mercadoria, obrigatório para produto em escala NÃO relevante.
-               // Quando for informar IPI devolução ****
-               //pDevol    := percDevol;
-               //vIPIDevol := valorIPIDevol;
-               // --
-
-
-               // 4.00
                Imposto.vTotTrib := StrToFloat(vTotTrib);
 
                {
@@ -2291,7 +2291,7 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
             Imposto.COFINS.CST  := cof07;
 
             //----------- INÍCIO REFORMA TRIBUTÁRIA 2026 --------------------
-            if (Date > StrToDate('01/01/2027')) then
+            if (Date > StrToDate('28/02/2027')) then
               Begin
                fltIBSUF  := 0;
                fltIBSMun := 0;
@@ -2304,33 +2304,52 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                  Imposto.IBSCBS.CST        := cst000;
                  Imposto.IBSCBS.cClassTrib := '000001';
                 end;
-               // Base Cálculo IBS/CBS                 //StrToFloat(ValorPIS) - StrToFloat(ValorCOF)
-               fltBaseCBSIBS := StrToFloat(VTotalProd) - StrToFloat(ValorICMS);
-               Imposto.IBSCBS.gIBSCBS.vBC  := fltBaseCBSIBS;
-               // IBS UF
-               Imposto.IBSCBS.gIBSCBS.gIBSUF.pIBSUF := dmBaseDados.tblProdutosAliqIBSUF.AsFloat;                               // 0.1% Alíquota do IBS de competência das UF em 2026
-               fltIBSUF := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSUF.AsFloat/100);
-               fltIBSUF := Arredondar(fltIBSUF,2);
-               Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF := fltIBSUF;
-               sTotIBSUF := sTotIBSUF + Arredondar(Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF,2);
-               // IBS Municipio
-               Imposto.IBSCBS.gIBSCBS.gIBSMun.pIBSMun := 0; //dmBaseDados.tblProdutosAliqIBSMun.AsFloat;                       // % Alíquota do IBS de competência do Municipio
-               fltIBSMun := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSMun.AsFloat/100);
-               fltIBSMun := Arredondar(fltIBSMun,2);
-               Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun := 0; // fltIBSMun
-               sTotIBSMun := sTotIBSMun + Arredondar(Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun,2);
-               // IBS Total (UF+Mun)
-               Imposto.IBSCBS.gIBSCBS.vIBS := (Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF) + (Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun);  // Imposto.IBSCBS.gIBSCBS.vIBS := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSUF.AsFloat/100);
-               fltTotIBS := fltTotIBS + Arredondar(Imposto.IBSCBS.gIBSCBS.vIBS,2);                                                          // Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF;
-
-               // CBS - Contribuição Sobre Bens Serviços  * O CBS é uma contribuição sob responsabilidade federal e substituirá os impostos PIS e Cofins em 2033
-               Imposto.IBSCBS.gIBSCBS.gCBS.pCBS := dmBaseDados.tblProdutosAliqCBS.AsFloat;                                     // 0.9% Alíquota da CBS
-               fltCBS := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqCBS.AsFloat/100);
-               fltCBS := Arredondar(fltCBS,2);
-               Imposto.IBSCBS.gIBSCBS.gCBS.vCBS := fltCBS;
-               fltTotCBS := fltTotCBS + Arredondar(Imposto.IBSCBS.gIBSCBS.gCBS.vCBS,2);
-
-               fltTotBaseCBS := fltTotBaseCBS + fltBaseCBSIBS;
+               if (TipoSimples = 'C') then    // SIMPLES NACIONAL HIBRIDO
+                 Begin
+                  // Base Cálculo IBS/CBS                 //StrToFloat(ValorPIS) - StrToFloat(ValorCOF)
+                  fltBaseCBSIBS := StrToFloat(VTotalProd) - StrToFloat(ValorICMS);
+                  Imposto.IBSCBS.gIBSCBS.vBC  := fltBaseCBSIBS;
+                  // IBS UF
+                  Imposto.IBSCBS.gIBSCBS.gIBSUF.pIBSUF := dmBaseDados.tblProdutosAliqIBSUF.AsFloat;                               // 0.1% Alíquota do IBS de competência das UF em 2026
+                  fltIBSUF := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSUF.AsFloat/100);
+                  fltIBSUF := Arredondar(fltIBSUF,2);
+                  Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF := fltIBSUF;
+                   sTotIBSUF := sTotIBSUF + Arredondar(Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF,2);
+                  // IBS Municipio
+                  Imposto.IBSCBS.gIBSCBS.gIBSMun.pIBSMun := 0; //dmBaseDados.tblProdutosAliqIBSMun.AsFloat;                       // % Alíquota do IBS de competência do Municipio
+                  fltIBSMun := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSMun.AsFloat/100);
+                  fltIBSMun := Arredondar(fltIBSMun,2);
+                  Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun := 0; // fltIBSMun
+                  sTotIBSMun := sTotIBSMun + Arredondar(Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun,2);
+                  // IBS Total (UF+Mun)
+                  Imposto.IBSCBS.gIBSCBS.vIBS := (Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF) + (Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun);  // Imposto.IBSCBS.gIBSCBS.vIBS := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSUF.AsFloat/100);
+                  fltTotIBS := fltTotIBS + Arredondar(Imposto.IBSCBS.gIBSCBS.vIBS,2);                                                          // Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF;
+                  // CBS - Contribuição Sobre Bens Serviços  * O CBS é uma contribuição sob responsabilidade federal e substituirá os impostos PIS e Cofins em 2033
+                  Imposto.IBSCBS.gIBSCBS.gCBS.pCBS := dmBaseDados.tblProdutosAliqCBS.AsFloat;                                     // 0.9% Alíquota da CBS
+                  fltCBS := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqCBS.AsFloat/100);
+                  fltCBS := Arredondar(fltCBS,2);
+                  Imposto.IBSCBS.gIBSCBS.gCBS.vCBS := fltCBS;
+                  fltTotCBS := fltTotCBS + Arredondar(Imposto.IBSCBS.gIBSCBS.gCBS.vCBS,2);
+                  fltTotBaseCBS := fltTotBaseCBS + fltBaseCBSIBS;
+                 End
+               else if (TipoSimples = 'C') then    // SIMPLES NACIONAL CONVENCIONAL PURO  REFORMA
+                 Begin
+                  // IBS SN    só usa um IBS - IBSSN
+                  Imposto.IBSCBS.gTribSN.gIBSSN.pIBSSN := dmBaseDados.tblProdutosAliqIBSUF.AsFloat;                               // 0.1% Alíquota do IBS de competência das UF em 2026
+                  fltIBSUF := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqIBSUF.AsFloat/100);
+                  fltIBSUF := Arredondar(fltIBSUF,2);
+                  Imposto.IBSCBS.gTribSN.gIBSSN.vIBSSN := fltIBSUF;
+                  sTotIBSUF := sTotIBSUF + Arredondar(Imposto.IBSCBS.gTribSN.gIBSSN.vIBSSN,2);
+                  // IBS Total (UF+Mun)
+                  fltTotIBS := fltTotIBS + Arredondar(Imposto.IBSCBS.gTribSN.gIBSSN.vIBSSN,2);                                    // Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF;
+                  // CBS SN - Contribuição Sobre Bens Serviços                                                                    // O CBS é uma contribuição sob responsabilidade federal e substituirá os impostos PIS e Cofins em 2033
+                  Imposto.IBSCBS.gTribSN.gCBSSN.pCBSSN := dmBaseDados.tblProdutosAliqCBS.AsFloat;                                 // 0.9% Alíquota da CBS
+                  fltCBS := fltBaseCBSIBS * (dmBaseDados.tblProdutosAliqCBS.AsFloat/100);
+                  fltCBS := Arredondar(fltCBS,2);
+                  Imposto.IBSCBS.gTribSN.gCBSSN.vCBSSN := fltCBS;
+                  fltTotCBS := fltTotCBS + Arredondar(Imposto.IBSCBS.gTribSN.gCBSSN.vCBSSN,2);
+                  fltTotBaseCBS := fltTotBaseCBS + fltBaseCBSIBS;
+                 End;
               End;
             //---------------------------------------------------------------
 
@@ -2344,7 +2363,6 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                 begin
                  fltAliquotaFCP := dmBaseDados.tblFCPAliquotaFCP.AsFloat;
                 end;
-
                fltPrtVProd   := dmBaseDados.tblLogMensalValorLancamento.AsFloat;
                fltPrtAliqInt := dmBaseDados.tblAliquotasAliqInterE.AsFloat/100;  // Alíquota InterEstadual
                fltPrtAliqDst := dmBaseDados.tblAliquotasInterna.AsFloat/100;     // Alíquota Interna do Destino
@@ -2354,15 +2372,12 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                fltPartilhaOR := fltPrtDIFAL * 0.60;
                fltPartilhaDS := fltPrtDIFAL * 0.40;
                fltFCP        := fltPrtVProd * (fltAliquotaFCP/100);
-
                fltPrtIcmsOR  := Arredondar(fltPrtIcmsOR,2);
                fltPrtIcmsDS  := Arredondar(fltPrtIcmsDS,2);
                fltPrtDIFAL   := Arredondar(fltPrtDIFAL,2);
                fltPartilhaOR := Arredondar(fltPartilhaOR,2);
                fltPartilhaDS := Arredondar(fltPartilhaDS,2);
                fltFCP        := Arredondar(fltFCP,2);
-
-
                vBCUFDest      := FormatFloat('0.00',fltPrtVProd);
                pFCPUFDest     := FormatFloat('0.00',fltAliquotaFCP); //*/****
                pICMSUFDest    := FormatFloat('0.00',dmBaseDados.tblAliquotasInterna.AsFloat);
@@ -2371,12 +2386,9 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                vFCPUFDest     := FormatFloat('0.00',fltFCP);;
                vICMSUFDest    := FormatFloat('0.00',fltPartilhaDS);
                vICMSUFRemet   := FormatFloat('0.00',fltPartilhaOR);
-
                fltSomaFCP     := fltSomaFCP  + fltFCP;
                fltSomaPrDS    := fltSomaPrDS + fltPartilhaDS;
                fltSomaPrOR    := fltSomaPrOR + fltPartilhaOR;
-
-               // 4.00 partilha do ICMS e fundo de probreza
                Imposto.ICMSUFDest.vBCUFDest      := StrToFloat(vBCUFDest);
                Imposto.ICMSUFDest.pFCPUFDest     := StrToFloat(pFCPUFDest);
                Imposto.ICMSUFDest.pICMSUFDest    := StrToFloat(pICMSUFDest);
@@ -2385,7 +2397,6 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
                Imposto.ICMSUFDest.vFCPUFDest     := StrToFloat(vFCPUFDest);
                Imposto.ICMSUFDest.vICMSUFDest    := StrToFloat(vICMSUFDest);
                Imposto.ICMSUFDest.vICMSUFRemet   := StrToFloat(vICMSUFRemet);
-               // NovaTag 4.00 vBCFCPUFDest Base de Calculo do FCP ****
                Imposto.ICMSUFDest.vBCFCPUFDest   := fltPrtVProd;
               End;
              End; //with  dados produtos / impostos with Det.Add do
@@ -2466,15 +2477,24 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
        Total.ICMSTot.vNF     := StrToFloat(vNF);
 
        // REFORMA TRIBUTÁRIA
-       if (Date > StrToDate('01/01/2027')) then
+       if (Date > StrToDate('28/02/2027')) then
         Begin
-         Total.IBSCBSTot.vBCIBSCBS               := fltTotBaseCBS;                  //StrToFloat(vNF);
-         Total.IBSCBSTot.gIBS.vIBS               := fltTotIBS;
-         Total.IBSCBSTot.gIBS.gIBSUFTot.vIBSUF   := sTotIBSUF;
-         Total.IBSCBSTot.gIBS.gIBSMunTot.vIBSMun := sTotIBSMun;
-         Total.IBSCBSTot.gCBS.vCBS               := fltTotCBS;
-        End; 
-       //-       
+         if (TipoSimples = 'H') then  // REFORMA SIMPLES HÍBRIDO
+          begin
+           Total.IBSCBSTot.vBCIBSCBS               := fltTotBaseCBS;
+           Total.IBSCBSTot.gIBS.vIBS               := fltTotIBS;
+           Total.IBSCBSTot.gIBS.gIBSUFTot.vIBSUF   := sTotIBSUF;
+           Total.IBSCBSTot.gIBS.gIBSMunTot.vIBSMun := sTotIBSMun;
+           Total.IBSCBSTot.gCBS.vCBS               := fltTotCBS;
+          end
+         else if (TipoSimples = 'C') then  // REFORMA SIMPLES CONVENCIONAL
+          begin
+           Total.IBSCBSTot.vBCIBSCBS               := fltTotBaseCBS;
+           Total.IBSCBSTot.gTribSN.vIBSSN          := fltTotIBS;
+           Total.IBSCBSTot.gTribSN.vCBSSN          := fltTotCBS;
+          end;
+        End;
+       //-
 
        // NovaTag 4.00
        {

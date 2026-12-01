@@ -14,7 +14,7 @@ uses Windows, Messages, SysUtils, Classes, Graphics, Controls,
      ACBrNFe, pcnConversao, ACBrUtil, ACBrNFeDANFEClass, ACBrNFeDANFeESCPOS,
      ACBrBase, ACBrDFe, XMLIntf, XMLDoc, zlib, ACBrMail, ACBrNFeDANFeRLClass,
      strutils, TypInfo, DateUtils, synacode,
-     pcnConversaoNFe, ACBrDFeConfiguracoes, pcnAuxiliar, ACBrDFeSSL, pcnNFeRTXT,
+     pcnConversaoNFe, ACBrDFeConfiguracoes, pcnAuxiliar, ACBrDFeSSL, {pcnNFeRTXT,}
      RLConsts, Variants, TISImagePanel, TISGroupBox, TISRadioGroup, blcksock,
      ACBrDFeReport, ACBrDFeDANFeReport, ACBrDFe.Conversao, ACBrNFe.Classes;
 
@@ -131,14 +131,14 @@ var FrmEmissaoNFNew : TFrmEmissaoNFNew;
     strCont, fltR12, fltR18,  strSomaIPI,
     Item000, Item030, PercIcms, strSTIVA, strVolume,
     strFrete, strDespAC, strDescon, fltVParcela, PercDesc : Double;
-    NFeRTXT : TNFeRTXT;
     ArqIni : String;
     INI : TIniFile;
 
 implementation
 
 uses ModuloDados, RelNotaFiscal, RotinasGerais,
-     AlteraValor, MenuPrincipal, SeekCliNFe, PgtoNFe, pcnProcNFe;
+     AlteraValor, MenuPrincipal, SeekCliNFe, PgtoNFe, {pcnProcNFe;}
+     ACBrDFeComum.Proc, ACBrNFe.Conversao;
 
 
 {$R *.DFM}
@@ -1898,13 +1898,11 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
         Ide.NFref.Add.refNFe := edtChaveFornec.Text;
        end;
 
-
-       // 4.00 Dados Emitente
+       // Dados Emitente
        Emit.CNPJCPF           := '40667557000103';
        Emit.IE                := '120301220112';
        Emit.xNome             := 'PERFIL AUTO PECAS LTDA';
        Emit.xFant             := '';
-
        Emit.EnderEmit.fone    := '';
        Emit.EnderEmit.CEP     := 06060003;
        Emit.EnderEmit.xLgr    := 'AVENIDA ANALICE SAKATAUSKAS';
@@ -1916,12 +1914,10 @@ if( (strStatus <> '0')or(strPgto = 'DV')or(strPgto = 'BO') )then
        Emit.EnderEmit.UF      := 'SP';
        Emit.enderEmit.cPais   := 1058;
        Emit.enderEmit.xPais   := 'BRASIL';
-
        Emit.IEST              := '';
        Emit.IM                := '';                 // Preencher no caso de existir serviços na nota
        Emit.CNAE              := '';                 // Verifique na cidade do emissor da NFe se é permitido a inclusão de serviços na NFe
        Emit.CRT               := crtRegimeNormal; // (1-crtSimplesNacional, 2-crtSimplesExcessoReceita, 3-crtRegimeNormal)
-
 
       if (dmBaseDados.tblClientesTipoCliente.AsString = 'CPF') then
        begin

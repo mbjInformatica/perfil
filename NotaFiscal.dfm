@@ -1189,7 +1189,6 @@ object FrmEmissaoNF: TFrmEmissaoNF
     CasasDecimais.Aliquota = 2
     CasasDecimais.MaskAliquota = ',0.00'
     ACBrNFe = ACBrNFe1
-    ExibeCampoFatura = False
     Left = 351
     Top = 32
   end

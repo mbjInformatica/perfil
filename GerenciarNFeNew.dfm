@@ -2674,7 +2674,6 @@ object formGerenciarNFeNew: TformGerenciarNFeNew
     Spacing = 4
     ResHandle = 0
     MouseContinuouslyDownInterval = 100
-    OnClick = TISButton1Click
   end
   object edtUFDisp: TEdit
     Left = 791
@@ -2766,7 +2765,6 @@ object formGerenciarNFeNew: TformGerenciarNFeNew
     Spacing = 4
     ResHandle = 0
     MouseContinuouslyDownInterval = 100
-    OnClick = TISButton2Click
   end
   object btnXML: TTISButton
     Left = 784
@@ -3069,7 +3067,7 @@ object formGerenciarNFeNew: TformGerenciarNFeNew
     CasasDecimais.Aliquota = 2
     CasasDecimais.MaskAliquota = ',0.00'
     ACBrNFe = ACBrNFe1
-    ExibeCampoFatura = False
+    LeiauteDANFE = ldReformaTributaria
     Left = 707
     Top = 49
   end

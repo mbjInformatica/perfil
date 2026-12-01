@@ -21,7 +21,7 @@ object formGerenciarNFCe: TformGerenciarNFCe
     Left = 0
     Top = 0
     Width = 1031
-    Height = 616
+    Height = 617
     Align = alClient
     Style = grFilled
     StartColor = 12910023
@@ -1847,7 +1847,6 @@ object formGerenciarNFCe: TformGerenciarNFCe
     Spacing = 4
     ResHandle = 0
     MouseContinuouslyDownInterval = 100
-    OnClick = TISButton1Click
   end
   object edtUFDisp: TEdit
     Left = 794
@@ -1939,7 +1938,6 @@ object formGerenciarNFCe: TformGerenciarNFCe
     Spacing = 4
     ResHandle = 0
     MouseContinuouslyDownInterval = 100
-    OnClick = TISButton2Click
   end
   object btnXML: TTISButton
     Left = 790

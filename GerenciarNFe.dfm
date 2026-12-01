@@ -21,7 +21,7 @@ object formGerenciarNFe: TformGerenciarNFe
     Left = 0
     Top = 0
     Width = 1040
-    Height = 636
+    Height = 637
     Align = alClient
     Style = grPyramid
     StartColor = 16311505
@@ -2674,7 +2674,6 @@ object formGerenciarNFe: TformGerenciarNFe
     Spacing = 4
     ResHandle = 0
     MouseContinuouslyDownInterval = 100
-    OnClick = TISButton1Click
   end
   object edtUFDisp: TEdit
     Left = 791
@@ -2766,7 +2765,6 @@ object formGerenciarNFe: TformGerenciarNFe
     Spacing = 4
     ResHandle = 0
     MouseContinuouslyDownInterval = 100
-    OnClick = TISButton2Click
   end
   object btnXML: TTISButton
     Left = 784
@@ -3069,7 +3067,6 @@ object formGerenciarNFe: TformGerenciarNFe
     CasasDecimais.Aliquota = 2
     CasasDecimais.MaskAliquota = ',0.00'
     ACBrNFe = ACBrNFe1
-    ExibeCampoFatura = False
     Left = 707
     Top = 49
   end
