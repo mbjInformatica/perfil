@@ -90,6 +90,7 @@ type
 var formGerenciarNFe : TformGerenciarNFe;
     ArqINI : String;
     INI : TIniFile;
+    TipoSimples : String; // REFORMA SIMPLES
 
 implementation
 
@@ -114,6 +115,12 @@ ACBrNFe1.Configuracoes.WebServices.SSLType := LT_TLSv1_2;
 ACBrNFe1.Configuracoes.Geral.VersaoQrCode  := veqr200;
 ACBrNFe1.Configuracoes.Certificados.NumeroSerie := INI.ReadString('Certificado','CHAVE_PERFIL','');
 ACBrNFe1.Configuracoes.Certificados.Senha       := INI.ReadString('Certificado','SENHA_PERFIL','');
+//--
+TipoSimples := INI.ReadString('Emit','TipoSimples','');   // REFORMA SIMPLES
+if (Date > StrToDate('28/02/2027')) then
+ begin
+  ACBrNFeDANFeRL1.LeiauteDANFE := ldReformaTributaria;
+ end;
 //--
 dmBaseDados.tblANotaFiscal.Open;
 dmBaseDados.tblANotaFiscal.Filter   := '';

@@ -93,6 +93,7 @@ var formGerenciarNFCe : TformGerenciarNFCe;
     stsFortes :  String;
     ArqINI : String;
     INI    : TIniFile;
+    TipoSimples : String; // REFORMA SIMPLES
 
 implementation
 
@@ -109,7 +110,6 @@ var tpAmbiente : string;
 begin
 ArqINI := ChangeFileExt( Application.ExeName,'.ini' ) ;
 INI    := TIniFile.Create(ArqINI);
-
 ACBrNFe1.SSL.SSLType := LT_TLSv1_2;
 ACBrNFe1.Configuracoes.Geral.SSLLib        := libWinCrypt;
 ACBrNFe1.Configuracoes.WebServices.SSLType := LT_TLSv1_2;
@@ -118,7 +118,13 @@ ACBrNFe1.Configuracoes.Geral.IdCSC         := INI.ReadString('Certificado','IDCS
 ACBrNFe1.Configuracoes.Geral.CSC           := INI.ReadString('Certificado','CSC','');          //'fbb7cda0-e629-4b63-90d1-a5cba0a63bc9';  // Filial Barueri homologação
 ACBrNFe1.Configuracoes.Certificados.NumeroSerie := INI.ReadString('Certificado','CHAVE_PERFIL','');  //
 ACBrNFe1.Configuracoes.Certificados.Senha       := INI.ReadString('Certificado','SENHA_PERFIL','');
-
+//--
+TipoSimples := INI.ReadString('Emit','TipoSimples','');   // REFORMA SIMPLES
+if (Date > StrToDate('28/02/2027')) then
+ begin
+  ACBrNFeDANFeRL1.LeiauteDANFE := ldReformaTributaria;
+ end;
+//--
 dmBaseDados.qryCupomFiscal.Close;
 dmBaseDados.qryCupomFiscal.Open;
 //dmBaseDados.qryCupomFiscal.Filter   := '';
